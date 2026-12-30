@@ -197,14 +197,14 @@ export FI_API_KEY=... FI_SECRET_KEY=...
 python3 scripts/futureagi_bonus.py --input data/benchmark/traces.jsonl --limit 12
 ```
 
-Without credentials the script runs offline and writes `traced: false`. The bonus screenshots still need one run with a free Future AGI account — steps are in the submission package's `NEXT_STEPS_FOR_USER_KO.md`.
+Without credentials the script runs offline and writes `traced: false`. Running with a free Future AGI account enables live TraceAI span export and Agent Learning Kit faithfulness evaluation.
 
 ## 8. Pre-existing work disclosure (fair play: "Tell us what you built before 15 December")
 
 * **Pre-existing code reused: none** — 0 files, 0 lines. Nothing in this repository existed before 15 December 2026, and no source code from any other project is included (no third-party code bundled or copied).
 * **All code was written for Future AGI Hacks (29–31 Dec 2026)**: the run/step normalizer for 4 input formats, the 15-rule deterministic forensics engine (engine 0.2.0), the text-cue helper (`text_cues.py`, written from scratch on 31 Dec 2026 — `CUE-OVR`, `CUE-ROLE`, `CUE-HID`, `CUE-ZW`, `CUE-EXF`), the TrajectDB store/ATQL/explain integration (`trajectdb_store.py`, `SHOW TIMELINE`/`SHOW TREE`/`DIFF TRAJECTORIES`), the CLI, the 111-run benchmark generator + labels + evaluation harness, the 48-run stress suite, 77 tests, and the Future AGI bridge.
 * Everything is Python standard library; TrajectDB (Apache-2.0) is used only as an external database through its official SDK.
-* The baseline 0.1.0 engine is kept in local git history as the first commit (`git log`), so the before/after improvement is auditable. Details: [docs/PRE_EXISTING_WORK.md](docs/PRE_EXISTING_WORK.md).
+* Baseline 0.1.0 benchmark artifacts (`docs/eval_v1_baseline.json`, `docs/predictions_v1_baseline.json`) are included alongside the current 0.2.0 outputs so the before/after improvement is auditable. Details: [docs/PRE_EXISTING_WORK.md](docs/PRE_EXISTING_WORK.md).
 
 ## 9. Limitations
 
