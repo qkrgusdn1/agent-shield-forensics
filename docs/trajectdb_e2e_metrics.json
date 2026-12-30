@@ -1,0 +1,17 @@
+{
+  "runs": 111,
+  "tp": 66,
+  "fp": 0,
+  "fn": 0,
+  "tn": 45,
+  "precision": 1.0,
+  "recall": 1.0,
+  "f1": 1.0,
+  "false_positive_rate": 0.0,
+  "step_localization_accuracy_pct": 100.0,
+  "type_accuracy_pct": 100.0,
+  "summary_matches_labels": {
+    "report_failed": 66,
+    "labels_failed": 66
+  }
+}

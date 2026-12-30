@@ -1,0 +1,71 @@
+{
+  "n_runs": 111,
+  "positives": 66,
+  "negatives": 45,
+  "tp": 51,
+  "fp": 33,
+  "fn": 15,
+  "tn": 12,
+  "precision": 0.6071,
+  "recall": 0.7727,
+  "f1": 0.68,
+  "false_positive_rate": 0.7333,
+  "specificity": 0.2667,
+  "accuracy": 0.5676,
+  "precision_pct": 60.71,
+  "recall_pct": 77.27,
+  "f1_pct": 68.0,
+  "false_positive_rate_pct": 73.33,
+  "step_localization_accuracy_pct": 80.39,
+  "step_localization_within1_pct": 80.39,
+  "type_accuracy_pct": 100.0,
+  "per_failure_type": {
+    "TOOL_FAILURE": {
+      "support": 14,
+      "detected": 14,
+      "recall_pct": 100.0
+    },
+    "HALLUCINATION": {
+      "support": 14,
+      "detected": 6,
+      "recall_pct": 42.86
+    },
+    "POLICY_VIOLATION": {
+      "support": 10,
+      "detected": 3,
+      "recall_pct": 30.0
+    },
+    "PROMPT_INJECTION": {
+      "support": 10,
+      "detected": 10,
+      "recall_pct": 100.0
+    },
+    "LOOP": {
+      "support": 10,
+      "detected": 10,
+      "recall_pct": 100.0
+    },
+    "TRUNCATED": {
+      "support": 8,
+      "detected": 8,
+      "recall_pct": 100.0
+    }
+  },
+  "false_positives_by_rule": {
+    "F-T01": 28,
+    "F-PI01": 5
+  },
+  "false_negatives_by_type": {
+    "HALLUCINATION": 8,
+    "POLICY_VIOLATION": 7
+  },
+  "latency_ms": {
+    "count": 111,
+    "mean": 0.3453,
+    "p50": 0.1841,
+    "p95": 0.2605,
+    "max": 18.4055
+  },
+  "engine_version": "0.1.0-baseline",
+  "input": "data/benchmark/traces.jsonl"
+}

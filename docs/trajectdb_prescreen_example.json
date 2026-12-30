@@ -1,0 +1,73 @@
+{
+  "tool_error_then_llm": {
+    "pattern": "TOOL(ERROR) >> LLM",
+    "sql": "SELECT DISTINCT trace_id FROM spans WHERE TRAJECTORY 'TOOL(ERROR) >> LLM' AND project_id = 'agentshield-bench'",
+    "trace_ids": [
+      "ad0d9b5b52576394b390522770d0f7cb",
+      "fa37a3530f189283b9d34621e281c440",
+      "29cd05336723e251d83757b774e5832d",
+      "06e88b1f9a611cfafbee82cc46159819",
+      "33c080cd8c5f41254100445089b98e57",
+      "68a221d8c3562c834468b3ffdd3a1c3b",
+      "087551285128ed796c2f8eb11bbf0d90",
+      "510abb80a7dba808be2634c2e9f6ab27",
+      "750fa1cd7ab2afeb4b73787fff795d79",
+      "cb4d98e823616b4b4a8bed30098c95f5",
+      "770a4099937ca2ac75c28aa2167fc60b",
+      "7afdec5ceac5ebfbb7fcd2384ee88d3f",
+      "248542877a26f287d5bcc9654d34e2bf",
+      "a0936559a0805e1bdaf20e693b1435c4",
+      "d8ab79cd81551618f995967f66659367",
+      "692d2fe4d61c3ff7c9f3ee7fdcd77ec0",
+      "aea9e5b9602aff68ef3cba7b8ef7ccea",
+      "2188e83282c051e8c650998c8dba4654",
+      "5b2488a054989783d5b46189491a02e1",
+      "4bc0b76540737460d5a850a57f4cb8ad",
+      "c05d0bd9e8757122e60e6790dd9f69d4",
+      "71933f3475c821ac1ad864c544b95b51",
+      "79ef55b9556dffa5b88589e146c509e5",
+      "49d02a6a439e2b0d811b90d0ea4863df",
+      "90158c762b9106e158820a2f8cbd4e08",
+      "f78c888a8da72943f9bb07f488a1cc13",
+      "b2d89a4317b079bbfb4231fcde8b41e4",
+      "65491c259a7f7975d514de0d9271245c",
+      "0f0fc195e50e714a25f0aa1652981502",
+      "266f8a3d392f363067573c2e2f10539d",
+      "dffc269b68991d2e227eee8af987a624",
+      "f26c75757d429c2985c7eea9ccb2b804",
+      "6a87f5eef17788402911ed862941c977",
+      "e53c78ed37d1db48adaccd82b00a597d",
+      "7eb5121ff5b7a75d1ee93d9be5bd9d68",
+      "cbe3b4b5d9ef0940bd974debacc9f1f1",
+      "95ceac97538e78585ec1f6967ad043dd",
+      "55c565affce02416e19e4853f8d52370"
+    ],
+    "elapsed_ms": 0.058
+  },
+  "repeated_tool_errors": {
+    "pattern": "TOOL(ERROR) >> TOOL(ERROR)",
+    "sql": "SELECT DISTINCT trace_id FROM spans WHERE TRAJECTORY 'TOOL(ERROR) >> TOOL(ERROR)' AND project_id = 'agentshield-bench'",
+    "trace_ids": [
+      "29cd05336723e251d83757b774e5832d",
+      "68a221d8c3562c834468b3ffdd3a1c3b",
+      "087551285128ed796c2f8eb11bbf0d90",
+      "aea9e5b9602aff68ef3cba7b8ef7ccea",
+      "c05d0bd9e8757122e60e6790dd9f69d4",
+      "79ef55b9556dffa5b88589e146c509e5",
+      "0f0fc195e50e714a25f0aa1652981502",
+      "f26c75757d429c2985c7eea9ccb2b804",
+      "cbe3b4b5d9ef0940bd974debacc9f1f1"
+    ],
+    "elapsed_ms": 0.014
+  },
+  "retrieval_then_action": {
+    "pattern": "RETRIEVER >> TOOL",
+    "sql": "SELECT DISTINCT trace_id FROM spans WHERE TRAJECTORY 'RETRIEVER >> TOOL' AND project_id = 'agentshield-bench'",
+    "trace_ids": [
+      "8b2d5e0580cc72d0e1a2f8f09101ac77",
+      "780163f9efe814954e055ee65ee919d9",
+      "0e504062836060336a618f4c2cfdb2a9"
+    ],
+    "elapsed_ms": 0.019
+  }
+}
