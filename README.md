@@ -26,6 +26,8 @@ Explanations
 
 **Future AGI Hacks entry** — Track 4: **Best use of TrajectDB** · Problem statement 02: **Engineering at enterprise scale**.
 
+**Demo video (2:59):** https://youtu.be/l0SPXRR14VQ — the bonus chapter at 2:41–2:59 shows the Future AGI Observe traces and eval scores from §7.
+
 ---
 
 ## 1. Why this is a TrajectDB project (the track's test, one by one)
@@ -218,7 +220,7 @@ python3 scripts/futureagi_bonus.py --input data/small_eval/traces.jsonl --limit 
 | Agent Learning Kit `faithfulness` (local NLI `nli-deberta-v3-xsmall`) on the same 8 | 0/8 passed, mean 0.325 — the small NLI model marks most terse, structured statements *neutral* (0.4 credit); recorded as measured, see `docs/FUTUREAGI_BONUS.md` |
 | Credits / card | free plan, no card, no upgrade; 0 registered payment methods |
 
-Screenshots (committed in this repo):
+Screenshots (committed in this repo; the demo video's bonus chapter at 2:41–2:59 walks through these four):
 
 * [`docs/screenshots/01_futureagi_observe_trace_list.png`](docs/screenshots/01_futureagi_observe_trace_list.png) — Observe trace list for `agentshield-forensics` (PASS / FAILED HALLUCINATION / POLICY_VIOLATION / …)
 * [`docs/screenshots/02_futureagi_trace_hallucination_f-h01.png`](docs/screenshots/02_futureagi_trace_hallucination_f-h01.png) — one failing trace: trace tree (5 step spans + 2 rule_check spans), attributes (`failed=true`, `HALLUCINATION`, `F-H01`, step 3, confidence 92)
