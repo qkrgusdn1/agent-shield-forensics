@@ -120,8 +120,10 @@ Result: **TP 26 / FP 0 / FN 0 / TN 22**, precision 100%, recall 100%, FPR 0%, st
 
 ## 4. Test suite
 
-`pytest -q` (Python 3.12.16, with a live local TrajectDB): **77 passed**. Without a server,
-the 3 live integration tests are skipped automatically (`74 passed, 3 skipped`).
+`pytest -q` (Python 3.12.16, with a live local TrajectDB): **79 passed**. Without a server,
+the 3 live integration tests are skipped automatically (`76 passed, 3 skipped`).
+The 2 tests added with the Future AGI bonus work are in `test_futureagi_bridge.py` (step / rule
+child spans; optional `FI_NLI_MODEL` override).
 Test files: `test_normalize.py` (10), `test_signals.py` (9), `test_text_cues.py` (6),
 `test_detector.py` (36), `test_cli.py` (5), `test_benchmark.py` (4),
 `test_futureagi_bridge.py` (4), `test_trajectdb_integration.py` (3, live).

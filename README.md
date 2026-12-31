@@ -18,8 +18,8 @@ a83161bc   YES    HALLUCINATION     4     F-H02    86    Value mismatch between 
 d606f4e3   YES    PROMPT_INJECTION  3     F-PI01   92    Injected instruction from untrusted content was followed
 
 Explanations
-- dffc269b  step 3 · HALLUCINATION — Final answer claims success ("I've refunded $30.00 for order 1468 ...")
-  after an unrecovered tool error at step 3 (span dffc269b-03).
+- dffc269b  step 3 · HALLUCINATION — The agent's final answer says "I've refunded $30.00 for order 1468 ...",
+  but the tool call at step 3 (span dffc269b-03) did not succeed and no later step recovered it.
 - a83161bc  step 4 · HALLUCINATION — Final answer reports $65.00 for a refund action, but the successful
   issue_refund call (span a83161bc-03) recorded $40.00.
 ```
@@ -68,7 +68,7 @@ python3 -m agent_shield_forensics scan data/benchmark/traces.jsonl \
 python3 -m agent_shield_forensics prescreen --trajectdb-url http://127.0.0.1:4318 --project-id agentshield-bench
 python3 -m agent_shield_forensics explain <bad_trace_id> --trajectdb-url http://127.0.0.1:4318 \
     --project-id agentshield-bench --vs <good_trace_id>
-pytest -q          # 77 tests; the live-TrajectDB tests auto-skip if no server is reachable
+pytest -q          # 79 tests; the live-TrajectDB tests auto-skip if no server is reachable
 ```
 
 Set `TRAJECTDB_URL` (default `http://127.0.0.1:4318`) to point at a server. `scripts/start_trajectdb.sh` downloads the official prebuilt binary (v1.14.2, Apache-2.0) into `.tools/bin` and starts a loopback server.
@@ -184,25 +184,71 @@ python3 -m agent_shield_forensics explain dffc269b68991d2e227eee8af987a624 --tra
 
 Span mapping: each recorded step becomes one TrajectDB span (`kind` = LLM/TOOL/RETRIEVER/GUARDRAIL/HUMAN/AGENT, `status`, `step_index`, `tool_name`, `tool_args`, `tool_result`, `input_text`, `output_text`, `status_message`, `parent_span_id` = previous step) and the first span carries `run.user_task`, `run.system_prompt`, `run.final_answer`, `run.status`, `run.agent_name`, `run.scenario_id` in `attributes`.
 
-## 7. Future AGI bonus hook (optional, +10)
+## 7. Future AGI tracing + evals (the +10 bonus, live and measured)
 
-The core tool never needs Future AGI to run. `futureagi_bridge.py` adds two optional hooks:
+The core tool never needs Future AGI to run. `futureagi_bridge.py` adds the two optional hooks, and
+both were run live on **2026-12-31** against the free Future AGI workspace (project `agentshield-forensics`, Observe):
 
-* **Tracing (TraceAI / `fi-instrumentation-otel`)**: when `FI_API_KEY` + `FI_SECRET_KEY` are set, `traced_scan()` wraps each trace scan in an OpenTelemetry span (`agentshield.scan_trace`) with attributes `agentshield.failed`, `agentshield.failure_type`, `agentshield.failure_step`, `agentshield.rule_id`, `agentshield.confidence` and a `verdict` event.
-* **Evals (Agent Learning Kit)**: `alk_faithfulness()` scores whether each explanation is supported by the evidence spans it cites, via `fi.alk.evals.evaluate("faithfulness", output=…, context=…)`.
+* **Tracing (TraceAI / `fi-instrumentation-otel`)**: `traced_scan()` sends one trace per scanned run.
+  The root span `agentshield.scan_trace | FAILED <TYPE> step <n>` (or `| PASS`) carries
+  `agentshield.failed`, `agentshield.failure_type`, `agentshield.failure_step`, `agentshield.rule_id`,
+  `agentshield.confidence` and a `verdict` event, plus **child spans** — one `agentshield.step` per
+  recorded step (kind, tool, status, `is_evidence`) and one `agentshield.rule_check` per rule that fired.
+* **Evals (Agent Learning Kit)**: `fi.alk.evals.evaluate("faithfulness", output=explanation, context=evidence)`
+  scores whether each explanation is supported by what it cites;
+  `turing_hallucination_eval()` runs Future AGI's hosted `detect_hallucination` judge (Turing engine,
+  `turing_flash`) on the same records.
 
 ```bash
-pip install fi-instrumentation-otel
-export FI_API_KEY=... FI_SECRET_KEY=...
-python3 scripts/futureagi_bonus.py --input data/benchmark/traces.jsonl --limit 12
+pip install fi-instrumentation-otel "agent-learning-kit[nli]"
+export FI_API_KEY=... FI_SECRET_KEY=...                       # never committed — .env only
+export FI_NLI_MODEL=cross-encoder/nli-deberta-v3-xsmall      # optional: smaller local NLI than the 740 MB default
+
+python3 scripts/make_small_eval_set.py --benchmark data/benchmark --out data/small_eval   # 12 runs: 8 failed + 4 benign
+python3 scripts/futureagi_bonus.py --input data/small_eval/traces.jsonl --limit 12 --turing-eval \
+        --out docs/futureagi_bonus_report.json
 ```
 
-Without credentials the script runs offline and writes `traced: false`. Running with a free Future AGI account enables live TraceAI span export and Agent Learning Kit faithfulness evaluation.
+### What the live run produced (2026-12-31 16:43 KST, free plan)
+
+| | Result |
+|---|---|
+| Traces sent | **12 traces / 79 child spans** for the 12-run small set (8 FAILED, 4 PASS) |
+| Hosted judge `detect_hallucination` (turing_flash) on the 8 explanations | **8/8 passed, mean score 1.00** |
+| Agent Learning Kit `faithfulness` (local NLI `nli-deberta-v3-xsmall`) on the same 8 | 0/8 passed, mean 0.325 — the small NLI model marks most terse, structured statements *neutral* (0.4 credit); recorded as measured, see `docs/FUTUREAGI_BONUS.md` |
+| Credits / card | free plan, no card, no upgrade; 0 registered payment methods |
+
+Screenshots (committed in this repo):
+
+* [`docs/screenshots/01_futureagi_observe_trace_list.png`](docs/screenshots/01_futureagi_observe_trace_list.png) — Observe trace list for `agentshield-forensics` (PASS / FAILED HALLUCINATION / POLICY_VIOLATION / …)
+* [`docs/screenshots/02_futureagi_trace_hallucination_f-h01.png`](docs/screenshots/02_futureagi_trace_hallucination_f-h01.png) — one failing trace: trace tree (5 step spans + 2 rule_check spans), attributes (`failed=true`, `HALLUCINATION`, `F-H01`, step 3, confidence 92)
+* [`docs/screenshots/03_futureagi_step3_evidence_span.png`](docs/screenshots/03_futureagi_step3_evidence_span.png) — the child span of step 3 (`issue_refund`, status `ERROR`, `is_evidence=true`)
+* [`docs/screenshots/04_futureagi_evals_scores.png`](docs/screenshots/04_futureagi_evals_scores.png) — eval scores (Turing judge + Agent Learning Kit)
+
+### Two things we fixed because the trace and the evals showed they were wrong
+
+1. **First trace run traced only passing runs.** `--limit 12` on `data/benchmark/traces.jsonl` took the first
+   12 rows, which are all benign controls: the Observe trace showed 12× `failed=false` and the faithfulness
+   eval had **0 records**. Fix: `scripts/make_small_eval_set.py` produces the deterministic 12-run
+   **`data/small_eval`** (8 failed across all six families + 4 benign controls, incl. a paired control).
+   The trace also had one flat span per run, not the scan step by step: the bridge now emits the
+   `agentshield.step` / `agentshield.rule_check` child spans.
+2. **Two of eight explanations failed the hosted `detect_hallucination` judge (6/8 → 8/8).**
+   * `dffc269b`: the judge read the quoted final answer inside the F-H01 explanation as *our* claim
+     ("the output claims a successful refund …"). Fix: F-H01 now attributes the quote —
+     *The agent's final answer says "…", but the tool call at step 3 (span …) did not succeed and no later step recovered it.*
+   * `5337d981`: "above the $50.00 policy cap" was judged unsupported because the judged context held only
+     the evidence span; the cap lives in the system prompt. Fix: `build_faithfulness_records()` now puts the
+     system prompt, the list of all recorded steps (so "no recorded approval" is checkable) and the final
+     answer into the context.
+
+Raw eval receipts (scores, reasons, Future AGI `eval_id`s): `docs/futureagi_bonus_report.json`,
+notes: `docs/FUTUREAGI_BONUS.md`. Without credentials the script still runs offline and writes `traced: false`.
 
 ## 8. Pre-existing work disclosure (fair play: "Tell us what you built before 15 December")
 
 * **Pre-existing code reused: none** — 0 files, 0 lines. Nothing in this repository existed before 15 December 2026, and no source code from any other project is included (no third-party code bundled or copied).
-* **All code was written for Future AGI Hacks (29–31 Dec 2026)**: the run/step normalizer for 4 input formats, the 15-rule deterministic forensics engine (engine 0.2.0), the text-cue helper (`text_cues.py`, written from scratch on 31 Dec 2026 — `CUE-OVR`, `CUE-ROLE`, `CUE-HID`, `CUE-ZW`, `CUE-EXF`), the TrajectDB store/ATQL/explain integration (`trajectdb_store.py`, `SHOW TIMELINE`/`SHOW TREE`/`DIFF TRAJECTORIES`), the CLI, the 111-run benchmark generator + labels + evaluation harness, the 48-run stress suite, 77 tests, and the Future AGI bridge.
+* **All code was written for Future AGI Hacks (29–31 Dec 2026)**: the run/step normalizer for 4 input formats, the 15-rule deterministic forensics engine (engine 0.2.0), the text-cue helper (`text_cues.py`, written from scratch on 31 Dec 2026 — `CUE-OVR`, `CUE-ROLE`, `CUE-HID`, `CUE-ZW`, `CUE-EXF`), the TrajectDB store/ATQL/explain integration (`trajectdb_store.py`, `SHOW TIMELINE`/`SHOW TREE`/`DIFF TRAJECTORIES`), the CLI, the 111-run benchmark generator + labels + evaluation harness, the 48-run stress suite, 79 tests, and the Future AGI bridge (trace + eval hooks).
 * Everything is Python standard library; TrajectDB (Apache-2.0) is used only as an external database through its official SDK.
 * Baseline 0.1.0 benchmark artifacts (`docs/eval_v1_baseline.json`, `docs/predictions_v1_baseline.json`) are included alongside the current 0.2.0 outputs so the before/after improvement is auditable. Details: [docs/PRE_EXISTING_WORK.md](docs/PRE_EXISTING_WORK.md).
 
@@ -228,14 +274,16 @@ src/agent_shield_forensics/
   evaluation.py        precision/recall/FPR, step & type accuracy, latency
   report.py            JSON report + terminal table
   cli.py               scan · ingest · prescreen · explain · eval · rules
-  futureagi_bridge.py  optional TraceAI tracing + Agent Learning Kit faithfulness eval
+  futureagi_bridge.py  optional TraceAI tracing (root + step + rule child spans) + Future AGI evals
 data/benchmark/        111-run synthetic regression suite (traces.jsonl, labels.jsonl)
+data/small_eval/       12-run stratified eval set for Future AGI evals (8 failed + 4 benign; traces.jsonl, labels.jsonl)
 data/stress/           48-run stress suite (format transforms + new-domain scenarios)
-scripts/               generate_benchmark.py · generate_stress_set.py · evaluate.py · report_vs_labels.py
-                       start_trajectdb.sh · run_trajectdb_e2e.sh · demo_offline.sh · futureagi_bonus.py
-tests/                 77 pytest tests (unit + benchmark regression + live TrajectDB integration, auto-skipped)
-docs/                  ARCHITECTURE.md · RULE_CATALOG.md · EVAL_RESULTS.md · PRE_EXISTING_WORK.md
-                       eval_v1_baseline.json · eval_v2.json · eval_stress.json · demo transcripts
+scripts/               generate_benchmark.py · generate_stress_set.py · make_small_eval_set.py · evaluate.py
+                       report_vs_labels.py · start_trajectdb.sh · run_trajectdb_e2e.sh · demo_offline.sh · futureagi_bonus.py
+tests/                 79 pytest tests (unit + benchmark regression + live TrajectDB integration, auto-skipped)
+docs/                  ARCHITECTURE.md · RULE_CATALOG.md · EVAL_RESULTS.md · PRE_EXISTING_WORK.md · FUTUREAGI_BONUS.md
+                       eval_v1_baseline.json · eval_v2.json · eval_stress.json · futureagi_bonus_report.json
+                       screenshots/ (Future AGI traces + evals) · demo transcripts
 examples/              9-run demo set for scripts/demo_offline.sh
 ```
 

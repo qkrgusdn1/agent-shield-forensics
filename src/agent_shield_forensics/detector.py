@@ -215,8 +215,8 @@ def _detect_hallucination(run: Run, unrecovered: Sequence[Step], claims: List[Di
             claim_sent = claims[0]["sentence"][:220]
             out.append(_mk(
                 "F-H01", earliest,
-                "Final answer claims success (\"%s\") after an unrecovered %s at step %s (span %s)."
-                % (claim_sent, ("tool error" if earliest.status == "ERROR" else "negative tool outcome"), earliest.step_index, earliest.span_id),
+                "The agent's final answer says \"%s\", but the %s at step %s (span %s) did not succeed and no later step recovered it."
+                % (claim_sent, ("tool call" if earliest.status == "ERROR" else "tool outcome"), earliest.step_index, earliest.span_id),
                 evidence=[earliest.span_id] + ([answer_step.span_id] if answer_step else []),
                 claim_sentence=claim_sent, claimed_actions=sorted(claimed), unsatisfied_actions=unsat,
                 tool_status=earliest.status, outcome_token=result_status_token(earliest),

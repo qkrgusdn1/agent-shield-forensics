@@ -33,6 +33,8 @@ def main() -> int:
     ap.add_argument("--out", default=os.path.join(ROOT, "out", "futureagi_bonus_report.json"))
     ap.add_argument("--project-name", default="agentshield-forensics")
     ap.add_argument("--skip-evals", action="store_true")
+    ap.add_argument("--turing-eval", action="store_true",
+                    help="also score each explanation with Future AGI's hosted detect_hallucination judge (Turing engine, uses credits)")
     args = ap.parse_args()
 
     status = fb.bridge_status()
@@ -43,6 +45,9 @@ def main() -> int:
         fb.shutdown_provider(out.get("provider"))
     records = fb.build_faithfulness_records(runs, out["verdicts"])
     evals = {"available": False, "skipped": True} if args.skip_evals else fb.alk_faithfulness(records)
+    turing = None
+    if args.turing_eval and not args.skip_evals:
+        turing = fb.turing_hallucination_eval(records)
     report = {
         "bridge": status,
         "project_name": args.project_name,
@@ -50,15 +55,27 @@ def main() -> int:
         "runs_scanned": len(runs),
         "traced": out["traced"],
         "spans_emitted": out["spans_emitted"],
+        "child_spans_emitted": out.get("child_spans_emitted", 0),
         "verdicts": [v.to_dict() for v in out["verdicts"]],
         "faithfulness_eval": evals,
     }
+    if turing is not None:
+        report["turing_hallucination_eval"] = turing
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
     with open(args.out, "w", encoding="utf-8") as fh:
         json.dump(report, fh, indent=2, ensure_ascii=False)
-    print("runs=%d traced=%s spans_emitted=%d failed=%d" % (
-        len(runs), out["traced"], out["spans_emitted"], sum(1 for v in out["verdicts"] if v.failed)))
+    print("runs=%d traced=%s spans_emitted=%d child_spans_emitted=%d failed=%d" % (
+        len(runs), out["traced"], out["spans_emitted"], out.get("child_spans_emitted", 0),
+        sum(1 for v in out["verdicts"] if v.failed)))
     print("faithfulness eval:", json.dumps({k: v for k, v in evals.items() if k != "scores"}))
+    for s in evals.get("scores", []):
+        print("  %s score=%s passed=%s %s" % (
+            (s.get("trace_id") or "")[:12], s.get("score"), s.get("passed"), (s.get("reason") or s.get("error") or "")[:90]))
+    if turing is not None:
+        print("turing detect_hallucination eval:", json.dumps({k: v for k, v in turing.items() if k != "scores"}))
+        for s in turing.get("scores", []):
+            print("  %s score=%s passed=%s %s" % (
+                (s.get("trace_id") or "")[:12], s.get("score"), s.get("passed"), (s.get("reason") or s.get("error") or "")[:90]))
     if not status["ready"]:
         print("\nTo earn the +10 bonus, set FI_API_KEY and FI_SECRET_KEY (free account at app.futureagi.com) and")
         print("pip install fi-instrumentation-otel, then rerun this script while the demo is recorded.")
